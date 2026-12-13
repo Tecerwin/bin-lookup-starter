@@ -1,3 +1,5 @@
+import { onRequestPost } from './functions/api/bin.js';
+
 function sanitizeUpstreamText(text) {
   return text
     .replace(
@@ -169,6 +171,8 @@ export default {
     if (url.pathname !== "/api/bin") {
       return env.ASSETS.fetch(request);
     }
+
+    if (request.method === 'POST') return onRequestPost({ request });
 
     const bin = url.searchParams.get("bin") || "";
 
