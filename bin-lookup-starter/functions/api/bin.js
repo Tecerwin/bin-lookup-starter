@@ -2,15 +2,18 @@ const valid = value => /^\d{6}(?:\d{2})?$/.test(value);
 
 async function lookup(bin) {
   try {
-    const upstream = await fetch(`https://lookup.binlist.net/${bin}`, {
+    const upstream = await fetch(`https://binlist.io/lookup/${bin}/`, {
       signal: AbortSignal.timeout(5000), headers: { Accept: 'application/json', 'Accept-Version': '3' }
     });
     if (upstream.status === 404) return { bin, error: 'Not found' };
     if (upstream.status === 429) return { bin, error: 'Provider rate limit reached' };
     if (!upstream.ok) return { bin, error: `Provider error (${upstream.status})` };
     const data = await upstream.json();
+    if (!data || data.success === false || !(data.scheme || data.bank?.name || data.type)) {
+      return { bin, error: 'Not found' };
+    }
     return { bin, scheme: data.scheme ?? null, type: data.type ?? null,
-      level: data.brand ?? null, country: data.country?.name ?? null,
+      level: data.category ?? data.brand ?? null, country: data.country?.name ?? null,
       bank: data.bank?.name ?? null, phone: data.bank?.phone ?? null,
       url: data.bank?.url ?? null };
   } catch { return { bin, error: 'Lookup service unavailable' }; }
